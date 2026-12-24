@@ -1,63 +1,88 @@
-import { Clock, MapPin, Phone } from "lucide-react";
-import { buttonVariants } from "../ui/button";
-import { SimpleIconsWhatsapp } from "../icons/simple-icon";
-import { cn, phoneNumber } from "@/lib/utils";
+import { ArrowUpRight, Clock3, MapPin, Phone } from "lucide-react";
+import { phoneNumber } from "@/lib/utils";
 
 export function ContactSection() {
   return (
     <section
       id="kontak"
-      className="w-full scroll-mt-16 bg-blue-600 py-12 text-white md:py-24 lg:py-32"
+      className="contact-section relative overflow-hidden bg-primary text-primary-foreground"
     >
-      <div className="container mx-auto px-4 md:px-6">
-        <div className="flex flex-col items-center justify-center space-y-4 text-center">
-          <div className="space-y-2">
-            <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl">
-              Siap untuk Memulai?
-            </h2>
-            <p className="max-w-[900px] text-blue-100 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-              Pesan janji temu cuci steam Anda hari ini dan rasakan perbedaannya
-            </p>
-          </div>
-          <div className="flex flex-col gap-4 min-[400px]:flex-row">
+      <div className="contact-layout relative z-10 mx-auto grid max-w-7xl gap-10 px-5 py-20 lg:grid-cols-[1fr_0.8fr] lg:items-center lg:gap-40 lg:px-8 lg:py-28">
+        <div>
+          <p className="mb-3 text-xs font-extrabold tracking-[0.11em] text-primary-foreground/75 uppercase">
+            Ada di Sukamantri
+          </p>
+          <h2 className="m-0 font-display text-5xl leading-[0.98] font-semibold tracking-[-0.08em] sm:text-6xl">
+            Mampir saja.
+            <br />
+            Kami siap.
+          </h2>
+          <p className="mt-4 max-w-md text-sm leading-7 text-primary-foreground/80">
+            Datang langsung atau kabari kami sebelum berangkat. Kendaraan
+            bersih, perjalanan nyaman.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-4">
             <a
-              href="tel:+62851-5661-7556"
-              className={cn(
-                buttonVariants({ size: "lg", variant: "secondary" }),
-                "bg-white text-blue-600 hover:bg-gray-100",
-              )}
+              className="inline-flex min-h-12 items-center gap-3 rounded-lg bg-background px-5 text-sm font-extrabold text-foreground no-underline transition-colors hover:bg-background/90"
+              href={`https://wa.me/${phoneNumber}`}
+              target="_blank"
+              rel="noreferrer"
             >
-              <Phone className="mr-2 h-4 w-4" />
-              Tel +62 851-5661-7556
+              Chat WhatsApp <ArrowUpRight size={18} aria-hidden="true" />
+            </a>
+            <a
+              className="inline-flex items-center gap-2 text-sm font-bold text-primary-foreground no-underline"
+              href="tel:+6285156617556"
+            >
+              <Phone size={16} aria-hidden="true" /> 0851-5661-7556
             </a>
           </div>
         </div>
-        <div className="mx-auto grid max-w-5xl items-start gap-6 py-12 md:grid-cols-3 lg:gap-12">
+        <div className="contact-details border-y border-primary-foreground/25">
           <a
+            className="contact-detail flex items-start gap-4 border-b border-primary-foreground/25 py-5 text-primary-foreground no-underline"
             href="https://maps.app.goo.gl/wyWh3ihEaa3YEQfz9"
             target="_blank"
-            className="hover:bg-foreground/20 flex flex-col items-center space-y-2 rounded-md p-2 text-center transition-colors"
+            rel="noreferrer"
           >
-            <MapPin className="h-8 w-8 text-blue-200" />
-            <h3 className="text-lg font-semibold">Lokasi</h3>
-            <p className="text-blue-100">
-              Sukamantri, Kec. Ps. Kemis, Kabupaten Tangerang, Banten 15560
-            </p>
+            <MapPin
+              size={20}
+              className="mt-0.5 shrink-0 text-primary-foreground"
+              aria-hidden="true"
+            />
+            <span className="flex-1">
+              <small className="mb-1 block text-xs text-primary-foreground/70">
+                Alamat
+              </small>
+              <strong className="block text-sm leading-6">
+                Sukamantri, Pasar Kemis
+                <br />
+                Kabupaten Tangerang, Banten 15560
+              </strong>
+            </span>
+            <ArrowUpRight
+              size={17}
+              className="text-primary-foreground/80"
+              aria-hidden="true"
+            />
           </a>
-          <div className="flex cursor-default flex-col items-center space-y-2 p-2 text-center">
-            <Clock className="h-8 w-8 text-blue-200" />
-            <h3 className="text-lg font-semibold">Jam Kerja</h3>
-            <p className="text-blue-100">Setiap Hari 08:00 - 18:00</p>
+          <div className="contact-detail flex items-start gap-4 py-5 text-primary-foreground">
+            <Clock3
+              size={20}
+              className="mt-0.5 shrink-0 text-primary-foreground"
+              aria-hidden="true"
+            />
+            <span>
+              <small className="mb-1 block text-xs text-primary-foreground/70">
+                Jam buka
+              </small>
+              <strong className="block text-sm leading-6">
+                Setiap hari
+                <br />
+                08.00–18.00
+              </strong>
+            </span>
           </div>
-          <a
-            href={`https://wa.me/${phoneNumber}`}
-            target="_blank"
-            className="hover:bg-foreground/20 flex flex-col items-center space-y-2 rounded-md p-2 text-center transition-colors"
-          >
-            <SimpleIconsWhatsapp className="h-8 w-8 text-blue-200" />
-            <h3 className="text-lg font-semibold">WhatsApp</h3>
-            <p className="text-blue-100">0851-5661-7556</p>
-          </a>
         </div>
       </div>
     </section>

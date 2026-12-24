@@ -1,29 +1,52 @@
-import { Droplets } from "lucide-react";
+import { BrandMark } from "@/components/brand";
+
+const links = [
+  { label: "Layanan", href: "#layanan" },
+  { label: "Keunggulan", href: "#keuntungan" },
+  { label: "Harga", href: "#harga" },
+  { label: "Lokasi", href: "#kontak" },
+];
 
 export function Navbar() {
   return (
-    <div className="bg-background/95 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50 w-full border-b backdrop-blur">
-      <header className="container mx-auto flex h-16 items-center gap-6 px-4 lg:px-6">
-        <a href="/" className="flex items-center justify-center">
-          <Droplets className="h-8 w-8 text-blue-600" />
-          <span className="text-foreground ml-2 hidden text-xl font-bold sm:block">
-            Binar-Binar
-          </span>
-        </a>
-        <nav className="ml-auto hidden gap-4 min-[360px]:flex sm:gap-6">
+    <header className="site-header sticky top-0 z-50 w-full border-b border-border/60 bg-background/90 backdrop-blur">
+      <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center gap-5 px-5 lg:px-8">
+        <BrandMark />
+        <nav
+          aria-label="Navigasi utama"
+          className="ml-auto hidden items-center gap-8 md:flex"
+        >
           {links.map((link) => (
             <a
-              key={link}
-              href={`#${link}`}
-              className="text-foreground text-sm font-medium capitalize transition-colors hover:text-blue-600"
+              key={link.href}
+              href={link.href}
+              className="text-sm font-bold text-foreground no-underline transition-colors hover:text-primary"
             >
-              {link}
+              {link.label}
             </a>
           ))}
         </nav>
-      </header>
-    </div>
+        <a
+          href="#harga"
+          className="hidden min-h-10 items-center rounded-lg bg-foreground px-4 text-xs font-extrabold text-background no-underline sm:inline-flex"
+        >
+          Lihat harga
+        </a>
+      </div>
+      <nav
+        aria-label="Navigasi seluler"
+        className="flex justify-around gap-5 overflow-x-auto px-5 pb-3 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
+      >
+        {links.map((link) => (
+          <a
+            key={link.href}
+            href={link.href}
+            className="shrink-0 text-xs font-extrabold text-muted-foreground no-underline"
+          >
+            {link.label}
+          </a>
+        ))}
+      </nav>
+    </header>
   );
 }
-
-const links = ["layanan", "keuntungan", "harga", "kontak"];
