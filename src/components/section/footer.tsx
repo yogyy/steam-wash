@@ -1,24 +1,31 @@
+import { BrandMark } from "@/components/brand";
+import { ModeToggle } from "@/components/mode-toggle";
+import { ColorThemeToggle } from "@/components/color-theme-toggle";
 
 export function Footer() {
   return (
-    <footer className="flex w-full shrink-0 flex-col items-center gap-2 border-t px-4 py-3 sm:flex-row md:px-6">
-      <p className="text-foreground/80 text-xs">
-        © 2026 Binar-Binar. All rights reserved.
-      </p>
-      <nav className="flex items-center gap-4 sm:ml-auto sm:gap-6">
-        <a
-          href="#toc"
-          className="text-foreground/70 text-xs underline-offset-4 hover:underline"
-        >
-          Terms of Service
-        </a>
-        <a
-          href="#pp"
-          className="text-foreground/70 text-xs underline-offset-4 hover:underline"
-        >
-          Privacy Policy
-        </a>
-      </nav>
+    <footer className="border-t border-border px-5 py-5">
+      <div className="mx-auto flex max-w-7xl flex-col gap-4 lg:px-8">
+        <div className="flex items-center justify-between gap-4">
+          <BrandMark className="shrink-0" label="Kembali ke atas" />
+          <div
+            className="flex shrink-0 items-center gap-2"
+            role="group"
+            aria-label="Pengaturan tampilan"
+          >
+            <ColorThemeToggle />
+            <ModeToggle />
+          </div>
+        </div>
+        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <p className="m-0 text-xs text-muted-foreground">
+            Rawat kendaraan, nikmati perjalanannya.
+          </p>
+          <span className="text-xs text-muted-foreground">
+            © 2026 Binar-Binar · Sukamantri
+          </span>
+        </div>
+      </div>
     </footer>
   );
 }
