@@ -6,7 +6,7 @@ export function NotFound({ children }: { children?: ReactNode }) {
       <div className="space-y-1 p-2">
         <button
           onClick={() => window.history.back()}
-          className="text-destructive hover:bg-destructive/40 group flex cursor-pointer gap-2 rounded-2xl px-1.5"
+          className="group flex cursor-pointer gap-2 rounded-2xl px-1.5 text-destructive hover:bg-destructive/40"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -24,7 +24,7 @@ export function NotFound({ children }: { children?: ReactNode }) {
           </svg>
           <span>go back?</span>
         </button>
-        <div className="text-foreground/80 relative flex flex-col items-center">
+        <div className="relative flex flex-col items-center text-foreground/80">
           <p className="text-8xl font-bold">404</p>{" "}
           <h1 className="text-4xl font-semibold">PAGE NOT FOUND</h1>
         </div>
