@@ -12,7 +12,7 @@
     "no-unused-vars": "warn",
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
-    "react/only-export-components": "warn"
+    "react/only-export-components": "off"
   },
   "ignorePatterns": ["dist", ".agents", ".tanstack", "src/routeTree.gen.ts"]
 }
