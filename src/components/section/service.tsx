@@ -1,5 +1,6 @@
 import { ArrowUpRight, Bike, CarFront, Check } from "lucide-react";
-import { cn, phoneNumber } from "@/lib/utils";
+import { cn } from "cn";
+import { phoneNumber } from "@/lib/utils";
 
 const services = [
   {
