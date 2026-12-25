@@ -1,0 +1,461 @@
+import { useForm } from "@tanstack/react-form";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import {
+  AlertCircle,
+  Banknote,
+  CheckCircle2,
+  Loader2,
+  QrCode,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { RupiahInput } from "@/components/internal/rupiah-input";
+import {
+  createActivity,
+  todayActivitiesQueryKey,
+  type Activity,
+  type ActivityMetode,
+} from "@/lib/fetch";
+import { firstFormError, shouldShowFieldError } from "@/lib/form";
+import { formatRupiah } from "@/lib/format";
+import { cn } from "cn";
+interface CalcFormValues {
+  tanggal: string;
+  petugas: {
+    nama: string;
+  };
+  kendaraan: {
+    motor: string;
+  };
+  pembayaran: {
+    harga: string;
+    metode: ActivityMetode;
+  };
+}
+
+const metodeOptions: ReadonlyArray<{
+  value: ActivityMetode;
+  label: string;
+  icon: typeof Banknote;
+}> = [
+  { value: "cash", label: "Cash", icon: Banknote },
+  { value: "qris", label: "QRIS", icon: QrCode },
+];
+
+const getTodayInJakarta = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(
+    new Date(),
+  );
+
+const validateTanggal = ({ value }: { value: string }) => {
+  if (!value) return "Tanggal wajib dipilih.";
+  const date = new Date(`${value}T00:00:00.000Z`);
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== value
+  ) {
+    return "Tanggal tidak valid.";
+  }
+  return undefined;
+};
+
+const validatePetugas = ({ value }: { value: string }) =>
+  value.trim() ? undefined : "Nama petugas wajib diisi.";
+
+const validateMotor = ({ value }: { value: string }) =>
+  value.trim().length > 80
+    ? "Keterangan kendaraan maksimal 80 karakter."
+    : undefined;
+
+const validateHarga = ({ value }: { value: string }) => {
+  const digits = value.trim();
+  if (!digits) return "Harga wajib diisi.";
+  if (!/^\d+$/.test(digits)) {
+    return "Harga hanya boleh berisi angka.";
+  }
+  if (!Number.isSafeInteger(Number(digits))) return "Harga terlalu besar.";
+  return undefined;
+};
+
+const formFields = [
+  { name: "tanggal", id: "tanggal" },
+  { name: "petugas.nama", id: "petugas" },
+  { name: "kendaraan.motor", id: "kendaraan" },
+  { name: "pembayaran.harga", id: "harga" },
+] as const;
+
+export function ActivityForm() {
+  const queryClient = useQueryClient();
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [created, setCreated] = useState<Activity | null>(null);
+
+  const form = useForm({
+    defaultValues: {
+      tanggal: getTodayInJakarta(),
+      petugas: { nama: "" },
+      kendaraan: { motor: "" },
+      pembayaran: { harga: "", metode: "cash" as ActivityMetode },
+    } satisfies CalcFormValues,
+    onSubmitInvalid: ({ formApi }) => {
+      const firstInvalid = formFields.find(
+        ({ name }) => (formApi.getFieldMeta(name)?.errors.length ?? 0) > 0,
+      );
+      if (firstInvalid) {
+        document.getElementById(firstInvalid.id)?.focus();
+      }
+    },
+    onSubmit: async ({ value }) => {
+      const row = await createActivity({
+        tanggal: value.tanggal,
+        nama: value.petugas.nama.trim(),
+        motor: value.kendaraan.motor.trim() || null,
+        harga: Number(value.pembayaran.harga),
+        metode: value.pembayaran.metode,
+      });
+
+      setCreated(row);
+      void queryClient.invalidateQueries({
+        queryKey: todayActivitiesQueryKey,
+      });
+      // Keep the date and payment method for the next entry, like a ledger.
+      form.reset({
+        tanggal: value.tanggal,
+        petugas: { nama: "" },
+        kendaraan: { motor: "" },
+        pembayaran: { harga: "", metode: value.pembayaran.metode },
+      });
+    },
+  });
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        setSubmitError(null);
+        setCreated(null);
+        form.handleSubmit().catch((error: unknown) => {
+          setSubmitError(
+            error instanceof Error
+              ? error.message
+              : "Terjadi kesalahan saat menyimpan transaksi.",
+          );
+        });
+      }}
+      className="flex flex-col gap-5"
+    >
+      <form.Field
+        name="tanggal"
+        validators={{
+          onChange: validateTanggal,
+          onBlur: validateTanggal,
+        }}
+      >
+        {(field) => {
+          const error = shouldShowFieldError(
+            field.state.meta.isBlurred,
+            field.form.state.submissionAttempts,
+          )
+            ? firstFormError(field.state.meta.errors)
+            : undefined;
+
+          return (
+            <div className="grid gap-2">
+              <label
+                htmlFor="tanggal"
+                className="text-sm font-semibold text-foreground"
+              >
+                Tanggal
+              </label>
+              <Input
+                id="tanggal"
+                name={field.name}
+                type="date"
+                required
+                value={field.state.value}
+                onChange={(event) => {
+                  field.handleChange(event.target.value);
+                  setSubmitError(null);
+                }}
+                onBlur={field.handleBlur}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "tanggal-error" : undefined}
+                className="h-10 bg-background"
+              />
+              {error && (
+                <p
+                  id="tanggal-error"
+                  role="alert"
+                  className="text-sm text-destructive"
+                >
+                  {error}
+                </p>
+              )}
+            </div>
+          );
+        }}
+      </form.Field>
+
+      <form.Field
+        name="petugas.nama"
+        validators={{
+          onChange: validatePetugas,
+          onBlur: validatePetugas,
+        }}
+      >
+        {(field) => {
+          const error = shouldShowFieldError(
+            field.state.meta.isBlurred,
+            field.form.state.submissionAttempts,
+          )
+            ? firstFormError(field.state.meta.errors)
+            : undefined;
+
+          return (
+            <div className="grid gap-2">
+              <label
+                htmlFor="petugas"
+                className="text-sm font-semibold text-foreground"
+              >
+                Nama petugas
+              </label>
+              <Input
+                id="petugas"
+                name={field.name}
+                type="text"
+                autoComplete="off"
+                placeholder="Contoh: Constantine"
+                value={field.state.value}
+                onChange={(event) => {
+                  field.handleChange(event.target.value);
+                  setSubmitError(null);
+                }}
+                onBlur={field.handleBlur}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "petugas-error" : undefined}
+                className="h-10 bg-background"
+              />
+              {error && (
+                <p
+                  id="petugas-error"
+                  role="alert"
+                  className="text-sm text-destructive"
+                >
+                  {error}
+                </p>
+              )}
+            </div>
+          );
+        }}
+      </form.Field>
+
+      <form.Field
+        name="kendaraan.motor"
+        validators={{
+          onChange: validateMotor,
+          onBlur: validateMotor,
+        }}
+      >
+        {(field) => {
+          const error = shouldShowFieldError(
+            field.state.meta.isBlurred,
+            field.form.state.submissionAttempts,
+          )
+            ? firstFormError(field.state.meta.errors)
+            : undefined;
+
+          return (
+            <div className="grid gap-2">
+              <div className="flex items-baseline justify-between gap-2">
+                <label
+                  htmlFor="kendaraan"
+                  className="text-sm font-semibold text-foreground"
+                >
+                  Kendaraan
+                </label>
+                <span className="text-xs text-muted-foreground">Opsional</span>
+              </div>
+              <Input
+                id="kendaraan"
+                name={field.name}
+                type="text"
+                autoComplete="off"
+                placeholder="Contoh: Honda Beat · B 1234 XYZ"
+                value={field.state.value}
+                onChange={(event) => {
+                  field.handleChange(event.target.value);
+                  setSubmitError(null);
+                }}
+                onBlur={field.handleBlur}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "kendaraan-error" : undefined}
+                className="h-10 bg-background"
+              />
+              {error && (
+                <p
+                  id="kendaraan-error"
+                  role="alert"
+                  className="text-sm text-destructive"
+                >
+                  {error}
+                </p>
+              )}
+            </div>
+          );
+        }}
+      </form.Field>
+
+      <form.Field
+        name="pembayaran.harga"
+        validators={{
+          onChange: validateHarga,
+          onBlur: validateHarga,
+        }}
+      >
+        {(field) => {
+          const error = shouldShowFieldError(
+            field.state.meta.isBlurred,
+            field.form.state.submissionAttempts,
+          )
+            ? firstFormError(field.state.meta.errors)
+            : undefined;
+
+          return (
+            <div className="grid gap-2">
+              <label
+                htmlFor="harga"
+                className="text-sm font-semibold text-foreground"
+              >
+                Harga
+              </label>
+              <RupiahInput
+                id="harga"
+                name={field.name}
+                value={field.state.value}
+                onValueChange={(value) => {
+                  field.handleChange(value);
+                  setSubmitError(null);
+                }}
+                onBlur={field.handleBlur}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "harga-error" : undefined}
+              />
+              {error && (
+                <p
+                  id="harga-error"
+                  role="alert"
+                  className="text-sm text-destructive"
+                >
+                  {error}
+                </p>
+              )}
+            </div>
+          );
+        }}
+      </form.Field>
+
+      <form.Field name="pembayaran.metode">
+        {(field) => (
+          <fieldset className="min-w-0">
+            <legend className="mb-2 text-sm font-semibold text-foreground">
+              Metode pembayaran
+            </legend>
+            <div className="grid grid-cols-2 gap-2">
+              {metodeOptions.map((option) => {
+                const Icon = option.icon;
+                const active = field.state.value === option.value;
+
+                return (
+                  <label
+                    key={option.value}
+                    className={cn(
+                      "flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-input bg-background px-3 text-sm font-semibold transition-colors select-none",
+                      "has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground",
+                      "has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name={field.name}
+                      value={option.value}
+                      checked={active}
+                      onChange={() => {
+                        field.handleChange(option.value);
+                        setSubmitError(null);
+                      }}
+                      onBlur={field.handleBlur}
+                      className="sr-only"
+                    />
+                    <Icon size={16} aria-hidden="true" />
+                    {option.label}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
+      </form.Field>
+
+      {submitError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-lg border border-destructive/25 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+        >
+          <AlertCircle
+            size={16}
+            className="mt-0.5 shrink-0"
+            aria-hidden="true"
+          />
+          <p>{submitError}</p>
+        </div>
+      )}
+
+      {created && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-lg border border-primary/20 bg-primary/10 px-3 py-2.5 text-sm"
+        >
+          <CheckCircle2
+            size={16}
+            className="mt-0.5 shrink-0 text-primary"
+            aria-hidden="true"
+          />
+          <div className="min-w-0">
+            <p className="font-semibold">Aktivitas tersimpan</p>
+            <p className="mt-0.5 text-muted-foreground">
+              Petugas {created.worker}
+              {created.vehicle ? ` · ${created.vehicle}` : ""} ·{" "}
+              {formatRupiah(created.price)} ·{" "}
+              {created.method === "cash" ? "Cash" : "QRIS"}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <form.Subscribe selector={(state) => state.isSubmitting}>
+        {(isSubmitting) => (
+          <Button
+            type="submit"
+            size="lg"
+            disabled={isSubmitting}
+            className="mt-1 h-10 w-full font-semibold"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2
+                  size={16}
+                  className="animate-spin"
+                  aria-hidden="true"
+                />
+                Menyimpan…
+              </>
+            ) : (
+              "Simpan transaksi"
+            )}
+          </Button>
+        )}
+      </form.Subscribe>
+    </form>
+  );
+}
