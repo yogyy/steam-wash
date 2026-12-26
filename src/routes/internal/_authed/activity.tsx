@@ -7,6 +7,7 @@ import { ActivityFormDialog } from "@/components/internal/activity-form-dialog";
 import { ActivityTable } from "@/components/internal/activity-table";
 import { LogoutButton } from "@/components/internal/logout-button";
 import { Badge } from "@/components/ui/badge";
+import { Footer } from "@/components/section/footer";
 
 export const Route = createFileRoute("/internal/_authed/activity")({
   component: RouteComponent,
@@ -56,6 +57,8 @@ function RouteComponent() {
 
         <ActivityTable />
       </div>
+
+      <Footer />
     </main>
   );
 }
