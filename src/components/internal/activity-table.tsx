@@ -1,6 +1,11 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ActivityDeleteDialog } from "@/components/internal/activity-delete-dialog";
+import { ActivityEditDialog } from "@/components/internal/activity-edit-dialog";
+import { ActivityList } from "@/components/internal/activity-list";
+import { ActivityPaymentSummary } from "@/components/internal/activity-payment-summary";
+import { ActivityPriceBreakdown } from "@/components/internal/activity-price-breakdown";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -8,15 +13,13 @@ import {
   CardDescription,
   CardHeader,
 } from "@/components/ui/card";
+import { useDeleteActivity } from "@/hooks/use-activity-mutations";
 import {
   fetchTodayActivities,
   todayActivitiesQueryKey,
-  type ActivityMetode,
+  type Activity,
 } from "@/lib/fetch";
-import { formatRupiah, formatWaktu } from "@/lib/format";
-
-const metodeLabel = (method: ActivityMetode) =>
-  method === "cash" ? "Cash" : "QRIS";
+import { formatRupiah } from "@/lib/format";
 
 export function ActivityTable() {
   const { data, error, isPending, isError, isFetching, refetch } = useQuery({
@@ -24,21 +27,48 @@ export function ActivityTable() {
     queryFn: ({ signal }) => fetchTodayActivities(signal),
     retry: false,
   });
+  const deleteMutation = useDeleteActivity();
+  const [pendingDelete, setPendingDelete] = useState<Activity | null>(null);
+  const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
 
   const rows = data ?? [];
   const total = rows.reduce((sum, row) => sum + row.price, 0);
   const errorMessage =
     error instanceof Error ? error.message : "Gagal memuat aktivitas hari ini.";
+  const deleteErrorMessage =
+    deleteMutation.error instanceof Error
+      ? deleteMutation.error.message
+      : deleteMutation.error
+        ? "Gagal menghapus aktivitas."
+        : null;
+
+  const openDeleteDialog = (activity: Activity) => {
+    deleteMutation.reset();
+    setPendingDelete(activity);
+  };
+
+  const closeDeleteDialog = () => {
+    if (deleteMutation.isPending) return;
+    setPendingDelete(null);
+    deleteMutation.reset();
+  };
+
+  const confirmDelete = () => {
+    if (!pendingDelete || deleteMutation.isPending) return;
+    deleteMutation.mutate(pendingDelete.id, {
+      onSuccess: () => setPendingDelete(null),
+    });
+  };
 
   return (
     <section aria-labelledby="aktivitas-hari-ini-title">
-      <Card>
+      <Card className="[--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <h2
                 id="aktivitas-hari-ini-title"
-                className="font-display text-xl font-bold tracking-[-0.04em]"
+                className="font-display text-xl font-bold tracking-[-0.04em] text-balance"
               >
                 Aktivitas hari ini
               </h2>
@@ -83,98 +113,46 @@ export function ActivityTable() {
                 Coba lagi
               </Button>
             </div>
+          ) : isPending ? (
+            <div
+              role="status"
+              className="flex items-center justify-center gap-2 rounded-lg border border-border bg-muted/20 px-4 py-10 text-center text-sm text-muted-foreground"
+            >
+              <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+              Memuat aktivitas hari ini…
+            </div>
+          ) : rows.length === 0 ? (
+            <div className="flex items-center justify-center rounded-lg border border-border bg-muted/20 px-4 py-10 text-center text-sm text-muted-foreground">
+              Belum ada aktivitas yang tercatat hari ini.
+            </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <table
-                className="w-full min-w-[34rem] border-collapse text-left text-sm"
-                aria-busy={isPending || isFetching}
-              >
-                <caption className="sr-only">
-                  Daftar aktivitas cuci hari ini
-                </caption>
-                <thead>
-                  <tr className="border-b border-border bg-muted/50 text-xs text-muted-foreground">
-                    <th
-                      scope="col"
-                      className="px-3 py-2 font-semibold whitespace-nowrap"
-                    >
-                      Dicatat
-                    </th>
-                    <th scope="col" className="px-3 py-2 font-semibold">
-                      Petugas
-                    </th>
-                    <th scope="col" className="px-3 py-2 font-semibold">
-                      Kendaraan
-                    </th>
-                    <th scope="col" className="px-3 py-2 font-semibold">
-                      Metode
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-3 py-2 text-right font-semibold whitespace-nowrap"
-                    >
-                      Harga
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {isPending ? (
-                    <tr>
-                      <td colSpan={5} className="px-3 py-8">
-                        <p
-                          role="status"
-                          className="flex items-center justify-center gap-2 text-muted-foreground"
-                        >
-                          <Loader2
-                            size={15}
-                            className="animate-spin"
-                            aria-hidden="true"
-                          />
-                          Memuat aktivitas hari ini…
-                        </p>
-                      </td>
-                    </tr>
-                  ) : rows.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={5}
-                        className="px-3 py-8 text-center text-muted-foreground"
-                      >
-                        Belum ada aktivitas yang tercatat hari ini.
-                      </td>
-                    </tr>
-                  ) : (
-                    rows.map((row) => (
-                      <tr
-                        key={row.id}
-                        className="border-b border-border last:border-0"
-                      >
-                        <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground tabular-nums">
-                          {formatWaktu(row.created_at)}
-                        </td>
-                        <td className="px-3 py-2.5 font-medium text-foreground">
-                          {row.worker}
-                        </td>
-                        <td className="px-3 py-2.5 text-muted-foreground">
-                          {row.vehicle || "—"}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <Badge variant="outline">
-                            {metodeLabel(row.method)}
-                          </Badge>
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-semibold whitespace-nowrap tabular-nums">
-                          {formatRupiah(row.price)}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+            <div aria-busy={isFetching} className="flex flex-col gap-4">
+              <ActivityPaymentSummary rows={rows} />
+              <ActivityPriceBreakdown rows={rows} />
+              <ActivityList
+                rows={rows}
+                onEdit={setEditingActivity}
+                onDelete={openDeleteDialog}
+              />
             </div>
           )}
         </CardContent>
       </Card>
+
+      <ActivityDeleteDialog
+        activity={pendingDelete}
+        errorMessage={deleteErrorMessage}
+        isPending={deleteMutation.isPending}
+        onClose={closeDeleteDialog}
+        onConfirm={confirmDelete}
+      />
+
+      <ActivityEditDialog
+        activity={editingActivity}
+        onOpenChange={(open) => {
+          if (!open) setEditingActivity(null);
+        }}
+      />
     </section>
   );
 }

@@ -61,6 +61,21 @@ export const fetchTodayActivities = async (
   return body.data;
 };
 
+const throwActivityError = async (
+  response: Response,
+  fallback: string,
+): Promise<never> => {
+  const body = (await response.json().catch(() => null)) as {
+    error?: string;
+  } | null;
+
+  if (response.status === 401) {
+    throw new Error("Akses ditolak. Pastikan kamu sudah login sebagai admin.");
+  }
+
+  throw new Error(body?.error ?? `${fallback} (${response.status}).`);
+};
+
 export const createActivity = async (
   input: ActivityInput,
 ): Promise<Activity> => {
@@ -72,20 +87,46 @@ export const createActivity = async (
   });
 
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as {
-      error?: string;
-    } | null;
-
-    if (response.status === 401) {
-      throw new Error(
-        "Akses ditolak. Pastikan kamu sudah login sebagai admin.",
-      );
-    }
-
-    throw new Error(
-      body?.error ?? `Gagal menyimpan transaksi (${response.status}).`,
-    );
+    await throwActivityError(response, "Gagal menyimpan transaksi");
   }
 
   return (await response.json()) as Activity;
+};
+
+export type ActivityUpdateInput = Partial<ActivityInput>;
+
+export const updateActivity = async (
+  id: number,
+  input: ActivityUpdateInput,
+): Promise<Activity> => {
+  const response = await fetch(`${honoUrl}/api/activity/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    await throwActivityError(response, "Gagal memperbarui transaksi");
+  }
+
+  return (await response.json()) as Activity;
+};
+
+export interface DeletedActivity {
+  message: string;
+  deletedId: number;
+}
+
+export const deleteActivity = async (id: number): Promise<DeletedActivity> => {
+  const response = await fetch(`${honoUrl}/api/activity/${id}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    await throwActivityError(response, "Gagal menghapus transaksi");
+  }
+
+  return (await response.json()) as DeletedActivity;
 };

@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { ActivityForm } from "@/components/internal/activity-form";
 import { Button } from "@/components/ui/button";
@@ -16,20 +16,7 @@ import {
   DrawerDescription,
   DrawerTitle,
 } from "@/components/ui/drawer";
-
-const DESKTOP_MEDIA_QUERY = "(min-width: 640px)";
-
-const subscribeToDesktop = (onStoreChange: () => void) => {
-  const mediaQuery = window.matchMedia(DESKTOP_MEDIA_QUERY);
-  mediaQuery.addEventListener("change", onStoreChange);
-  return () => mediaQuery.removeEventListener("change", onStoreChange);
-};
-
-const getIsDesktopSnapshot = () =>
-  window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
-
-const useIsDesktop = () =>
-  useSyncExternalStore(subscribeToDesktop, getIsDesktopSnapshot, () => true);
+import { useIsDesktop } from "@/hooks/use-is-desktop";
 
 const formDescription =
   "Isi detail cucian. Tanggal dan metode pembayaran tetap tersimpan untuk input berikutnya.";

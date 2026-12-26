@@ -15,10 +15,12 @@ import {
   createActivity,
   todayActivitiesQueryKey,
   type Activity,
+  type ActivityInput,
   type ActivityMetode,
 } from "@/lib/fetch";
 import { firstFormError, shouldShowFieldError } from "@/lib/form";
 import { formatRupiah } from "@/lib/format";
+import { useUpdateActivity } from "@/hooks/use-activity-mutations";
 import { cn } from "cn";
 interface CalcFormValues {
   tanggal: string;
@@ -85,18 +87,35 @@ const formFields = [
   { name: "pembayaran.harga", id: "harga" },
 ] as const;
 
-export function ActivityForm() {
+interface ActivityFormProps {
+  activity?: Activity;
+  onSaved?: () => void;
+}
+
+export function ActivityForm({ activity, onSaved }: ActivityFormProps) {
   const queryClient = useQueryClient();
+  const updateMutation = useUpdateActivity();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [created, setCreated] = useState<Activity | null>(null);
+  const isEditing = activity !== undefined;
 
   const form = useForm({
-    defaultValues: {
-      tanggal: getTodayInJakarta(),
-      petugas: { nama: "" },
-      kendaraan: { motor: "" },
-      pembayaran: { harga: "", metode: "cash" as ActivityMetode },
-    } satisfies CalcFormValues,
+    defaultValues: (activity
+      ? {
+          tanggal: activity.date,
+          petugas: { nama: activity.worker },
+          kendaraan: { motor: activity.vehicle ?? "" },
+          pembayaran: {
+            harga: String(activity.price),
+            metode: activity.method,
+          },
+        }
+      : {
+          tanggal: getTodayInJakarta(),
+          petugas: { nama: "" },
+          kendaraan: { motor: "" },
+          pembayaran: { harga: "", metode: "cash" as ActivityMetode },
+        }) satisfies CalcFormValues,
     onSubmitInvalid: ({ formApi }) => {
       const firstInvalid = formFields.find(
         ({ name }) => (formApi.getFieldMeta(name)?.errors.length ?? 0) > 0,
@@ -106,13 +125,21 @@ export function ActivityForm() {
       }
     },
     onSubmit: async ({ value }) => {
-      const row = await createActivity({
+      const input: ActivityInput = {
         tanggal: value.tanggal,
         nama: value.petugas.nama.trim(),
         motor: value.kendaraan.motor.trim() || null,
         harga: Number(value.pembayaran.harga),
         metode: value.pembayaran.metode,
-      });
+      };
+
+      if (activity) {
+        await updateMutation.mutateAsync({ id: activity.id, input });
+        onSaved?.();
+        return;
+      }
+
+      const row = await createActivity(input);
 
       setCreated(row);
       void queryClient.invalidateQueries({
@@ -139,7 +166,9 @@ export function ActivityForm() {
           setSubmitError(
             error instanceof Error
               ? error.message
-              : "Terjadi kesalahan saat menyimpan transaksi.",
+              : isEditing
+                ? "Terjadi kesalahan saat memperbarui transaksi."
+                : "Terjadi kesalahan saat menyimpan transaksi.",
           );
         });
       }}
@@ -450,6 +479,8 @@ export function ActivityForm() {
                 />
                 Menyimpan…
               </>
+            ) : isEditing ? (
+              "Simpan perubahan"
             ) : (
               "Simpan transaksi"
             )}
