@@ -1,7 +1,13 @@
 import type { Activity } from "@/lib/fetch";
 import { formatRupiah } from "@/lib/format";
 
-export function ActivityPaymentSummary({ rows }: { rows: Activity[] }) {
+export function ActivityPaymentSummary({
+  rows,
+  scopeLabel = "Total hari ini",
+}: {
+  rows: Activity[];
+  scopeLabel?: string;
+}) {
   let total = 0;
   let cashTotal = 0;
   let cashCount = 0;
@@ -26,7 +32,7 @@ export function ActivityPaymentSummary({ rows }: { rows: Activity[] }) {
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted-foreground">
-            Total hari ini
+            {scopeLabel}
           </p>
           <p className="mt-1 font-display text-2xl font-bold tracking-[-0.04em] text-foreground tabular-nums">
             {formatRupiah(total)}

@@ -167,6 +167,13 @@ function RouteComponent() {
         throw new Error("Selesaikan verifikasi keamanan terlebih dahulu.");
       }
 
+      // Turnstile tokens are single-use, so only request a fresh one when the
+      // attempt fails and the user can retry. Resetting on success makes the
+      // widget visibly reload while the page is navigating away.
+      const resetTurnstile = () => {
+        turnstileRef.current?.reset();
+      };
+
       let result: Awaited<ReturnType<typeof authClient.signIn.email>>;
       try {
         result = await authClient.signIn.email(
@@ -181,19 +188,19 @@ function RouteComponent() {
           },
         );
       } catch {
+        resetTurnstile();
         throw new Error(
           "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.",
         );
-      } finally {
-        // Turnstile tokens are single-use: always reset before allowing a retry.
-        turnstileRef.current?.reset();
       }
 
       if (result.error) {
+        resetTurnstile();
         throw new Error(getLoginErrorMessage(result.error));
       }
 
       if (!(await getAdminUser())) {
+        resetTurnstile();
         throw new Error(
           "Akun ini bukan admin. Gunakan akun admin untuk melanjutkan.",
         );

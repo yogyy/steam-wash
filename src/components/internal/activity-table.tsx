@@ -1,11 +1,16 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
+import { useQueryState } from "nuqs";
 import { ActivityDeleteDialog } from "@/components/internal/activity-delete-dialog";
 import { ActivityEditDialog } from "@/components/internal/activity-edit-dialog";
 import { ActivityList } from "@/components/internal/activity-list";
 import { ActivityPaymentSummary } from "@/components/internal/activity-payment-summary";
 import { ActivityPriceBreakdown } from "@/components/internal/activity-price-breakdown";
+import {
+  ActivityWorkerFilter,
+  type WorkerOption,
+} from "@/components/internal/activity-worker-filter";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -30,9 +35,23 @@ export function ActivityTable() {
   const deleteMutation = useDeleteActivity();
   const [pendingDelete, setPendingDelete] = useState<Activity | null>(null);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
+  const [workerFilter, setWorkerFilter] = useQueryState("petugas");
 
   const rows = data ?? [];
-  const total = rows.reduce((sum, row) => sum + row.price, 0);
+  const workerCounts = new Map<string, number>();
+  for (const row of rows) {
+    workerCounts.set(row.worker, (workerCounts.get(row.worker) ?? 0) + 1);
+  }
+  const workers: WorkerOption[] = [...workerCounts.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => a.name.localeCompare(b.name, "id"));
+  const selectedWorker = workers.some((worker) => worker.name === workerFilter)
+    ? workerFilter
+    : null;
+  const visibleRows = selectedWorker
+    ? rows.filter((row) => row.worker === selectedWorker)
+    : rows;
+  const total = visibleRows.reduce((sum, row) => sum + row.price, 0);
   const errorMessage =
     error instanceof Error ? error.message : "Gagal memuat aktivitas hari ini.";
   const deleteErrorMessage =
@@ -77,7 +96,7 @@ export function ActivityTable() {
                   ? "Memuat catatan hari ini…"
                   : isError
                     ? "Data hari ini belum bisa dimuat."
-                    : `${rows.length} aktivitas · Total ${formatRupiah(total)}`}
+                    : `${selectedWorker ? `${selectedWorker} · ` : ""}${visibleRows.length} aktivitas · Total ${formatRupiah(total)}`}
               </CardDescription>
             </div>
             <Button
@@ -127,10 +146,22 @@ export function ActivityTable() {
             </div>
           ) : (
             <div aria-busy={isFetching} className="flex flex-col gap-4">
-              <ActivityPaymentSummary rows={rows} />
-              <ActivityPriceBreakdown rows={rows} />
+              {workers.length > 1 && (
+                <ActivityWorkerFilter
+                  workers={workers}
+                  value={selectedWorker}
+                  onChange={(worker) => void setWorkerFilter(worker)}
+                />
+              )}
+              <ActivityPaymentSummary
+                rows={visibleRows}
+                scopeLabel={
+                  selectedWorker ? `Total ${selectedWorker}` : undefined
+                }
+              />
+              <ActivityPriceBreakdown rows={visibleRows} />
               <ActivityList
-                rows={rows}
+                rows={visibleRows}
                 onEdit={setEditingActivity}
                 onDelete={openDeleteDialog}
               />
