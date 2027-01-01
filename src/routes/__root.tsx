@@ -1,6 +1,8 @@
 import { ThemeProvider } from "@/components/theme-provider";
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
-import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
+import { TanStackDevtools } from "@tanstack/react-devtools";
+import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools";
+import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { NuqsAdapter } from "nuqs/adapters/tanstack-router";
 import { NotFound } from "@/components/NotFound";
 import type { QueryClient } from "@tanstack/react-query";
@@ -18,7 +20,20 @@ function RootDocument() {
       <ThemeProvider defaultTheme="light" storageKey="steam_site-theme">
         <Outlet />
       </ThemeProvider>
-      <TanStackRouterDevtools position="bottom-right" />
+      <TanStackDevtools
+        config={{ position: "bottom-left" }}
+        plugins={[
+          {
+            name: "TanStack Query",
+            render: <ReactQueryDevtoolsPanel />,
+            defaultOpen: true,
+          },
+          {
+            name: "TanStack Router",
+            render: <TanStackRouterDevtoolsPanel />,
+          },
+        ]}
+      />
     </NuqsAdapter>
   );
 }
