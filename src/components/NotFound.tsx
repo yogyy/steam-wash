@@ -1,36 +1,37 @@
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
+import { usePageMeta } from "@/hooks/use-page-meta";
 
 export function NotFound({ children }: { children?: ReactNode }) {
+  usePageMeta({
+    title: "Halaman Tidak Ditemukan | Binar-Binar Steam",
+    noIndex: true,
+  });
+
   return (
-    <main className="flex h-svh w-svw items-center justify-center">
-      <div className="space-y-1 p-2">
-        <button
-          onClick={() => window.history.back()}
-          className="group flex cursor-pointer gap-2 rounded-2xl px-1.5 text-destructive hover:bg-destructive/40"
+    <main className="flex min-h-svh w-full items-center justify-center bg-background px-5">
+      <div className="flex flex-col items-center gap-3 text-center">
+        <p className="font-display text-7xl font-bold tracking-[-0.06em] text-primary sm:text-8xl">
+          404
+        </p>
+        <h1 className="font-display text-2xl font-semibold tracking-[-0.04em] sm:text-3xl">
+          Halaman tidak ditemukan
+        </h1>
+        <div className="max-w-sm text-sm leading-6 text-muted-foreground">
+          {children || (
+            <p>
+              Maaf, halaman yang kamu cari tidak tersedia atau sudah dipindah.
+            </p>
+          )}
+        </div>
+        <Link
+          to="/"
+          className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline transition-colors hover:bg-primary/90"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="fill-primary group-hover:-rotate-6"
-          >
-            <path d="M13 9a1 1 0 0 1-1-1V5.061a1 1 0 0 0-1.811-.75l-6.835 6.836a1.207 1.207 0 0 0 0 1.707l6.835 6.835a1 1 0 0 0 1.811-.75V16a1 1 0 0 1 1-1h6a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1z" />
-          </svg>
-          <span>go back?</span>
-        </button>
-        <div className="relative flex flex-col items-center text-foreground/80">
-          <p className="text-8xl font-bold">404</p>{" "}
-          <h1 className="text-4xl font-semibold">PAGE NOT FOUND</h1>
-        </div>
-        <div className="text-gray-600 dark:text-gray-400">
-          {children || <p>The page you are looking for does not exist.</p>}
-        </div>
+          <ArrowLeft size={16} aria-hidden="true" />
+          Kembali ke beranda
+        </Link>
       </div>
     </main>
   );

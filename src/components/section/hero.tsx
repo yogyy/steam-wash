@@ -49,8 +49,9 @@ export function HeroSection() {
             </span>
           </h1>
           <p className="mt-5 max-w-[29rem] text-sm leading-7 text-background/75 sm:text-base">
-            Steam motor dan mobil yang teliti, harganya jelas, dan nggak bikin
-            nunggu lama. Mampir kapan saja di Sukamantri.
+            Cuci steam motor dan mobil yang teliti, harganya jelas, dan nggak
+            bikin nunggu lama. Mampir kapan saja di Sukamantri, Pasar Kemis,
+            Tangerang.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-4">
             <a

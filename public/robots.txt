@@ -1,5 +1,6 @@
-// public/robots.txt
+# Binar-Binar Steam robots.txt
 User-agent: *
 Allow: /
+Disallow: /internal/
 
 Sitemap: https://binar-binar.pages.dev/sitemap.xml

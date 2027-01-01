@@ -9,6 +9,7 @@ import { RupiahInput } from "@/components/internal/rupiah-input";
 import { Footer } from "@/components/section/footer";
 import { Input } from "@/components/ui/input";
 import { useActivitySettings } from "@/hooks/use-activity-settings";
+import { usePageMeta } from "@/hooks/use-page-meta";
 import { formatRupiah } from "@/lib/format";
 
 export const Route = createFileRoute("/internal/_authed/settings")({
@@ -87,6 +88,11 @@ const validateVehicleDraft = createTextDraftValidator({
 });
 
 function RouteComponent() {
+  usePageMeta({
+    title: "Pengaturan Aktivitas | Binar-Binar Steam",
+    noIndex: true,
+  });
+
   const {
     prices,
     workers,

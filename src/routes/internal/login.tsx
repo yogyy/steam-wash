@@ -15,6 +15,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { usePageMeta } from "@/hooks/use-page-meta";
 import { authClient } from "@/lib/auth-client";
 import { getAdminUser } from "@/lib/auth-guard";
 import { firstFormError, shouldShowFieldError } from "@/lib/form";
@@ -146,6 +147,11 @@ const getLoginErrorMessage = (error: {
 };
 
 function RouteComponent() {
+  usePageMeta({
+    title: "Masuk Admin | Binar-Binar Steam",
+    noIndex: true,
+  });
+
   const navigate = useNavigate();
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);

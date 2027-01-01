@@ -3,12 +3,18 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ActivityFormDialog } from "@/components/internal/activity-form-dialog";
 import { ActivityTable } from "@/components/internal/activity-table";
 import { Footer } from "@/components/section/footer";
+import { usePageMeta } from "@/hooks/use-page-meta";
 
 export const Route = createFileRoute("/internal/_authed/activity")({
   component: RouteComponent,
 });
 
 function RouteComponent() {
+  usePageMeta({
+    title: "Catat Aktivitas | Binar-Binar Steam",
+    noIndex: true,
+  });
+
   return (
     <main className="flex flex-1 flex-col max-sm:pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))]">
       <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 py-8 sm:py-10">

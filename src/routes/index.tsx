@@ -5,6 +5,7 @@ import { Footer } from "@/components/section/footer";
 import { HeroSection } from "@/components/section/hero";
 import { PricingSection } from "@/components/section/pricing";
 import { ServiceSection } from "@/components/section/service";
+import { DEFAULT_PAGE_TITLE, usePageMeta } from "@/hooks/use-page-meta";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/")({
@@ -12,6 +13,8 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  usePageMeta({ title: DEFAULT_PAGE_TITLE });
+
   return (
     <>
       <Navbar />
