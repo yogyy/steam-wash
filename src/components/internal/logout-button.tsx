@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Loader2, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { invalidateAdminUser } from "@/lib/auth-guard";
 
 interface LogoutButtonProps {
   onError?: (message: string | null) => void;
@@ -31,6 +32,7 @@ export function LogoutButton({ onError }: LogoutButtonProps) {
         return;
       }
 
+      invalidateAdminUser();
       queryClient.clear();
       await navigate({ to: "/internal/login", replace: true });
     } catch {

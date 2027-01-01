@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { usePageMeta } from "@/hooks/use-page-meta";
 import { authClient } from "@/lib/auth-client";
-import { getAdminUser } from "@/lib/auth-guard";
+import { getAdminUser, invalidateAdminUser } from "@/lib/auth-guard";
 import { firstFormError, shouldShowFieldError } from "@/lib/form";
 
 export const Route = createFileRoute("/internal/login")({
@@ -205,6 +205,7 @@ function RouteComponent() {
         throw new Error(getLoginErrorMessage(result.error));
       }
 
+      invalidateAdminUser();
       if (!(await getAdminUser())) {
         resetTurnstile();
         throw new Error(
