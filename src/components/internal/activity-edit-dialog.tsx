@@ -48,6 +48,7 @@ export function ActivityEditDialog({
               key={activity.id}
               activity={activity}
               onSaved={() => onOpenChange(false)}
+              onOpenSettings={() => onOpenChange(false)}
             />
           )}
         </div>
@@ -82,6 +83,7 @@ export function ActivityEditDialog({
               key={activity.id}
               activity={activity}
               onSaved={() => onOpenChange(false)}
+              onOpenSettings={() => onOpenChange(false)}
             />
           )}
         </div>

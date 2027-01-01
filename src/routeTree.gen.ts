@@ -14,6 +14,7 @@ import { Route as InternalAuthedRouteImport } from './routes/internal/_authed'
 import { Route as InternalLoginRouteImport } from './routes/internal/login'
 import { Route as InternalAuthedIndexRouteImport } from './routes/internal/_authed/index'
 import { Route as InternalAuthedActivityRouteImport } from './routes/internal/_authed/activity'
+import { Route as InternalAuthedSettingsRouteImport } from './routes/internal/_authed/settings'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,18 +41,25 @@ const InternalAuthedActivityRoute = InternalAuthedActivityRouteImport.update({
   path: '/activity',
   getParentRoute: () => InternalAuthedRoute,
 } as any)
+const InternalAuthedSettingsRoute = InternalAuthedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => InternalAuthedRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/internal': typeof InternalAuthedRouteWithChildren
   '/internal/login': typeof InternalLoginRoute
   '/internal/activity': typeof InternalAuthedActivityRoute
+  '/internal/settings': typeof InternalAuthedSettingsRoute
   '/internal/': typeof InternalAuthedIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/internal/login': typeof InternalLoginRoute
   '/internal/activity': typeof InternalAuthedActivityRoute
+  '/internal/settings': typeof InternalAuthedSettingsRoute
   '/internal': typeof InternalAuthedIndexRoute
 }
 export interface FileRoutesById {
@@ -60,20 +68,32 @@ export interface FileRoutesById {
   '/internal/_authed': typeof InternalAuthedRouteWithChildren
   '/internal/login': typeof InternalLoginRoute
   '/internal/_authed/activity': typeof InternalAuthedActivityRoute
+  '/internal/_authed/settings': typeof InternalAuthedSettingsRoute
   '/internal/_authed/': typeof InternalAuthedIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/internal' | '/internal/login' | '/internal/activity' | '/internal/'
+    | '/'
+    | '/internal'
+    | '/internal/login'
+    | '/internal/activity'
+    | '/internal/settings'
+    | '/internal/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/internal/login' | '/internal/activity' | '/internal'
+  to:
+    | '/'
+    | '/internal/login'
+    | '/internal/activity'
+    | '/internal/settings'
+    | '/internal'
   id:
     | '__root__'
     | '/'
     | '/internal/_authed'
     | '/internal/login'
     | '/internal/_authed/activity'
+    | '/internal/_authed/settings'
     | '/internal/_authed/'
   fileRoutesById: FileRoutesById
 }
@@ -120,16 +140,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InternalAuthedActivityRouteImport
       parentRoute: typeof InternalAuthedRoute
     }
+    '/internal/_authed/settings': {
+      id: '/internal/_authed/settings'
+      path: '/settings'
+      fullPath: '/internal/settings'
+      preLoaderRoute: typeof InternalAuthedSettingsRouteImport
+      parentRoute: typeof InternalAuthedRoute
+    }
   }
 }
 
 interface InternalAuthedRouteChildren {
   InternalAuthedActivityRoute: typeof InternalAuthedActivityRoute
+  InternalAuthedSettingsRoute: typeof InternalAuthedSettingsRoute
   InternalAuthedIndexRoute: typeof InternalAuthedIndexRoute
 }
 
 const InternalAuthedRouteChildren: InternalAuthedRouteChildren = {
   InternalAuthedActivityRoute: InternalAuthedActivityRoute,
+  InternalAuthedSettingsRoute: InternalAuthedSettingsRoute,
   InternalAuthedIndexRoute: InternalAuthedIndexRoute,
 }
 

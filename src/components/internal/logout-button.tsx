@@ -48,6 +48,7 @@ export function LogoutButton({ onError }: LogoutButtonProps) {
       size="sm"
       disabled={isLoggingOut}
       onClick={() => void handleLogout()}
+      className="touch-manipulation transition-[color,background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]"
     >
       {isLoggingOut ? (
         <>

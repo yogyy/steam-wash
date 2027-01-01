@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { Loader2 } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { InternalNavbar } from "@/components/internal/internal-navbar";
 import { getAdminUser } from "@/lib/auth-guard";
 
 /**
@@ -22,7 +24,29 @@ export const Route = createFileRoute("/internal/_authed")({
 });
 
 function InternalLayout() {
-  return <Outlet />;
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+
+  return (
+    <div className="flex min-h-svh flex-col bg-background">
+      <InternalNavbar onLogoutError={setLogoutError} />
+      {logoutError && (
+        <div className="mx-auto w-full max-w-2xl px-5 pt-6">
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-lg border border-destructive/25 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+          >
+            <AlertCircle
+              size={16}
+              className="mt-0.5 shrink-0"
+              aria-hidden="true"
+            />
+            <p>{logoutError}</p>
+          </div>
+        </div>
+      )}
+      <Outlet />
+    </div>
+  );
 }
 
 function InternalPending() {

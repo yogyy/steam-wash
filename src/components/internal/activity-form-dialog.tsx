@@ -33,7 +33,7 @@ export function ActivityFormDialog() {
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="h-10 shrink-0 px-4 font-semibold shadow-sm"
+        className="h-10 shrink-0 touch-manipulation px-4 font-semibold shadow-sm active:scale-[0.97] max-sm:fixed max-sm:right-[calc(1rem+env(safe-area-inset-right,0px))] max-sm:bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] max-sm:z-40 max-sm:h-11 max-sm:rounded-full max-sm:px-5 max-sm:shadow-lg max-sm:ring-1 max-sm:ring-black/5 max-sm:dark:ring-white/10"
       >
         <Plus size={16} aria-hidden="true" />
         Catat aktivitas
@@ -49,7 +49,7 @@ export function ActivityFormDialog() {
               </DialogDescription>
             </DialogHeader>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5">
-              <ActivityForm />
+              <ActivityForm onOpenSettings={() => setOpen(false)} />
             </div>
           </DialogContent>
         </Dialog>
@@ -77,7 +77,7 @@ export function ActivityFormDialog() {
               </DrawerClose>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
-              <ActivityForm />
+              <ActivityForm onOpenSettings={() => setOpen(false)} />
             </div>
           </DrawerContent>
         </Drawer>

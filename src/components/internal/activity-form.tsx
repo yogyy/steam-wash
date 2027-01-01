@@ -1,6 +1,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
 import {
   AlertCircle,
   Banknote,
@@ -10,7 +11,16 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { RupiahInput } from "@/components/internal/rupiah-input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useActivitySettings } from "@/hooks/use-activity-settings";
 import {
   createActivity,
   todayActivitiesQueryKey,
@@ -63,7 +73,7 @@ const validateTanggal = ({ value }: { value: string }) => {
 };
 
 const validatePetugas = ({ value }: { value: string }) =>
-  value.trim() ? undefined : "Nama petugas wajib diisi.";
+  value.trim() ? undefined : "Nama petugas wajib dipilih.";
 
 const validateMotor = ({ value }: { value: string }) =>
   value.trim().length > 80
@@ -72,7 +82,7 @@ const validateMotor = ({ value }: { value: string }) =>
 
 const validateHarga = ({ value }: { value: string }) => {
   const digits = value.trim();
-  if (!digits) return "Harga wajib diisi.";
+  if (!digits) return "Harga wajib dipilih.";
   if (!/^\d+$/.test(digits)) {
     return "Harga hanya boleh berisi angka.";
   }
@@ -87,17 +97,110 @@ const formFields = [
   { name: "pembayaran.harga", id: "harga" },
 ] as const;
 
+const mergeStringOption = (
+  options: ReadonlyArray<string>,
+  existingValue?: string | null,
+) => {
+  const trimmed = existingValue?.trim();
+  if (!trimmed) return options;
+  const exists = options.some(
+    (option) =>
+      option.toLocaleLowerCase("id") === trimmed.toLocaleLowerCase("id"),
+  );
+  return exists ? options : [trimmed, ...options];
+};
+
 interface ActivityFormProps {
   activity?: Activity;
   onSaved?: () => void;
+  onOpenSettings?: () => void;
 }
 
-export function ActivityForm({ activity, onSaved }: ActivityFormProps) {
+export function ActivityForm({
+  activity,
+  onSaved,
+  onOpenSettings,
+}: ActivityFormProps) {
   const queryClient = useQueryClient();
   const updateMutation = useUpdateActivity();
+  const { prices, workers, vehicles } = useActivitySettings();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [created, setCreated] = useState<Activity | null>(null);
   const isEditing = activity !== undefined;
+
+  const workerOptions = useMemo(
+    () => mergeStringOption(workers, activity?.worker),
+    [activity?.worker, workers],
+  );
+
+  const vehicleOptions = useMemo(
+    () => mergeStringOption(vehicles, activity?.vehicle),
+    [activity?.vehicle, vehicles],
+  );
+
+  const priceOptions = useMemo(() => {
+    const existingPrice = activity?.price;
+    if (
+      typeof existingPrice !== "number" ||
+      !Number.isSafeInteger(existingPrice) ||
+      existingPrice <= 0 ||
+      prices.includes(existingPrice)
+    ) {
+      return prices;
+    }
+    return [...prices, existingPrice].sort((a, b) => a - b);
+  }, [activity?.price, prices]);
+
+  const workerSelectItems = useMemo(
+    () => [
+      {
+        label:
+          workerOptions.length === 0
+            ? "Belum ada petugas di pengaturan"
+            : "Pilih petugas",
+        value: null as string | null,
+      },
+      ...workerOptions.map((worker) => ({
+        label: worker,
+        value: worker,
+      })),
+    ],
+    [workerOptions],
+  );
+
+  const vehicleSelectItems = useMemo(
+    () => [
+      {
+        label:
+          vehicleOptions.length === 0
+            ? "Belum ada kendaraan di pengaturan"
+            : "Pilih kendaraan (opsional)",
+        value: null as string | null,
+      },
+      ...vehicleOptions.map((vehicle) => ({
+        label: vehicle,
+        value: vehicle,
+      })),
+    ],
+    [vehicleOptions],
+  );
+
+  const priceSelectItems = useMemo(
+    () => [
+      {
+        label:
+          priceOptions.length === 0
+            ? "Belum ada opsi harga di pengaturan"
+            : "Pilih harga",
+        value: null as string | null,
+      },
+      ...priceOptions.map((price) => ({
+        label: formatRupiah(price),
+        value: String(price),
+      })),
+    ],
+    [priceOptions],
+  );
 
   const form = useForm({
     defaultValues: (activity
@@ -243,28 +346,65 @@ export function ActivityForm({ activity, onSaved }: ActivityFormProps) {
 
           return (
             <div className="grid gap-2">
-              <label
-                htmlFor="petugas"
-                className="text-sm font-semibold text-foreground"
-              >
-                Nama petugas
-              </label>
-              <Input
-                id="petugas"
+              <div className="flex items-baseline justify-between gap-2">
+                <label
+                  htmlFor="petugas"
+                  className="text-sm font-semibold text-foreground"
+                >
+                  Nama petugas
+                </label>
+                <Link
+                  to="/internal/settings"
+                  onClick={onOpenSettings}
+                  className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Atur petugas
+                </Link>
+              </div>
+              <Select
                 name={field.name}
-                type="text"
-                autoComplete="off"
-                placeholder="Contoh: Constantine"
-                value={field.state.value}
-                onChange={(event) => {
-                  field.handleChange(event.target.value);
+                items={workerSelectItems}
+                value={field.state.value || null}
+                disabled={workerOptions.length === 0}
+                onOpenChange={(open) => {
+                  if (!open) field.handleBlur();
+                }}
+                onValueChange={(value) => {
+                  field.handleChange(value ?? "");
                   setSubmitError(null);
                 }}
-                onBlur={field.handleBlur}
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? "petugas-error" : undefined}
-                className="h-10 bg-background"
-              />
+              >
+                <SelectTrigger
+                  id="petugas"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "petugas-error" : undefined}
+                  className="w-full bg-background data-[size=default]:h-10"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                  <SelectGroup>
+                    {workerOptions.map((worker) => (
+                      <SelectItem key={worker} value={worker}>
+                        {worker}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              {workerOptions.length === 0 && (
+                <p className="text-xs text-muted-foreground">
+                  Tambahkan nama petugas terlebih dahulu di{" "}
+                  <Link
+                    to="/internal/settings"
+                    onClick={onOpenSettings}
+                    className="font-semibold text-primary underline-offset-4 hover:underline"
+                  >
+                    Pengaturan
+                  </Link>
+                  .
+                </p>
+              )}
               {error && (
                 <p
                   id="petugas-error"
@@ -297,30 +437,73 @@ export function ActivityForm({ activity, onSaved }: ActivityFormProps) {
           return (
             <div className="grid gap-2">
               <div className="flex items-baseline justify-between gap-2">
-                <label
-                  htmlFor="kendaraan"
-                  className="text-sm font-semibold text-foreground"
+                <div className="flex items-baseline gap-2">
+                  <label
+                    htmlFor="kendaraan"
+                    className="text-sm font-semibold text-foreground"
+                  >
+                    Kendaraan
+                  </label>
+                  <span className="text-xs text-muted-foreground">
+                    Opsional
+                  </span>
+                </div>
+                <Link
+                  to="/internal/settings"
+                  onClick={onOpenSettings}
+                  className="text-xs font-medium text-primary underline-offset-4 hover:underline"
                 >
-                  Kendaraan
-                </label>
-                <span className="text-xs text-muted-foreground">Opsional</span>
+                  Atur kendaraan
+                </Link>
               </div>
-              <Input
-                id="kendaraan"
+              <Select
                 name={field.name}
-                type="text"
-                autoComplete="off"
-                placeholder="Contoh: Honda Beat · B 1234 XYZ"
-                value={field.state.value}
-                onChange={(event) => {
-                  field.handleChange(event.target.value);
+                items={vehicleSelectItems}
+                value={field.state.value || null}
+                disabled={vehicleOptions.length === 0}
+                onOpenChange={(open) => {
+                  if (!open) field.handleBlur();
+                }}
+                onValueChange={(value) => {
+                  field.handleChange(value ?? "");
                   setSubmitError(null);
                 }}
-                onBlur={field.handleBlur}
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? "kendaraan-error" : undefined}
-                className="h-10 bg-background"
-              />
+              >
+                <SelectTrigger
+                  id="kendaraan"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "kendaraan-error" : undefined}
+                  className="w-full bg-background data-[size=default]:h-10"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                  <SelectGroup>
+                    <SelectItem value={null} className="text-muted-foreground">
+                      Tidak dipilih (opsional)
+                    </SelectItem>
+                    <SelectSeparator />
+                    {vehicleOptions.map((vehicle) => (
+                      <SelectItem key={vehicle} value={vehicle}>
+                        {vehicle}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              {vehicleOptions.length === 0 && (
+                <p className="text-xs text-muted-foreground">
+                  Tambahkan jenis kendaraan di{" "}
+                  <Link
+                    to="/internal/settings"
+                    onClick={onOpenSettings}
+                    className="font-semibold text-primary underline-offset-4 hover:underline"
+                  >
+                    Pengaturan
+                  </Link>{" "}
+                  jika ingin memilih kendaraan.
+                </p>
+              )}
               {error && (
                 <p
                   id="kendaraan-error"
@@ -352,24 +535,69 @@ export function ActivityForm({ activity, onSaved }: ActivityFormProps) {
 
           return (
             <div className="grid gap-2">
-              <label
-                htmlFor="harga"
-                className="text-sm font-semibold text-foreground"
-              >
-                Harga
-              </label>
-              <RupiahInput
-                id="harga"
+              <div className="flex items-baseline justify-between gap-2">
+                <label
+                  htmlFor="harga"
+                  className="text-sm font-semibold text-foreground"
+                >
+                  Harga
+                </label>
+                <Link
+                  to="/internal/settings"
+                  onClick={onOpenSettings}
+                  className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Atur harga
+                </Link>
+              </div>
+              <Select
                 name={field.name}
-                value={field.state.value}
+                items={priceSelectItems}
+                value={field.state.value || null}
+                disabled={priceOptions.length === 0}
+                onOpenChange={(open) => {
+                  if (!open) field.handleBlur();
+                }}
                 onValueChange={(value) => {
-                  field.handleChange(value);
+                  field.handleChange(value ?? "");
                   setSubmitError(null);
                 }}
-                onBlur={field.handleBlur}
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? "harga-error" : undefined}
-              />
+              >
+                <SelectTrigger
+                  id="harga"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "harga-error" : undefined}
+                  className="w-full bg-background font-semibold tabular-nums data-[size=default]:h-10"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                  <SelectGroup>
+                    {priceOptions.map((price) => (
+                      <SelectItem
+                        key={price}
+                        value={String(price)}
+                        className="font-semibold tabular-nums"
+                      >
+                        {formatRupiah(price)}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              {priceOptions.length === 0 && (
+                <p className="text-xs text-muted-foreground">
+                  Tambahkan daftar harga terlebih dahulu di{" "}
+                  <Link
+                    to="/internal/settings"
+                    onClick={onOpenSettings}
+                    className="font-semibold text-primary underline-offset-4 hover:underline"
+                  >
+                    Pengaturan
+                  </Link>
+                  .
+                </p>
+              )}
               {error && (
                 <p
                   id="harga-error"
