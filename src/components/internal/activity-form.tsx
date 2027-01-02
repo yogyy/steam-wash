@@ -15,7 +15,6 @@ import {
   SelectContent,
   SelectGroup,
   SelectItem,
-  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -120,7 +119,7 @@ export function ActivityForm({
   onOpenSettings,
 }: ActivityFormProps) {
   const updateMutation = useUpdateActivity();
-  const { prices, workers, vehicles } = useActivitySettings();
+  const { prices, workers } = useActivitySettings();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [created, setCreated] = useState<Activity | null>(null);
   const isEditing = activity !== undefined;
@@ -128,11 +127,6 @@ export function ActivityForm({
   const workerOptions = useMemo(
     () => mergeStringOption(workers, activity?.worker),
     [activity?.worker, workers],
-  );
-
-  const vehicleOptions = useMemo(
-    () => mergeStringOption(vehicles, activity?.vehicle),
-    [activity?.vehicle, vehicles],
   );
 
   const priceOptions = useMemo(() => {
@@ -163,23 +157,6 @@ export function ActivityForm({
       })),
     ],
     [workerOptions],
-  );
-
-  const vehicleSelectItems = useMemo(
-    () => [
-      {
-        label:
-          vehicleOptions.length === 0
-            ? "Belum ada kendaraan di pengaturan"
-            : "Pilih kendaraan (opsional)",
-        value: null as string | null,
-      },
-      ...vehicleOptions.map((vehicle) => ({
-        label: vehicle,
-        value: vehicle,
-      })),
-    ],
-    [vehicleOptions],
   );
 
   const priceSelectItems = useMemo(
@@ -454,54 +431,22 @@ export function ActivityForm({
                   Atur kendaraan
                 </Link>
               </div>
-              <Select
+              <Input
+                id="kendaraan"
                 name={field.name}
-                items={vehicleSelectItems}
-                value={field.state.value || null}
-                disabled={vehicleOptions.length === 0}
-                onOpenChange={(open) => {
-                  if (!open) field.handleBlur();
-                }}
-                onValueChange={(value) => {
-                  field.handleChange(value ?? "");
+                type="text"
+                autoComplete="off"
+                placeholder="Contoh: Honda Beat"
+                value={field.state.value}
+                onChange={(event) => {
+                  field.handleChange(event.target.value);
                   setSubmitError(null);
                 }}
-              >
-                <SelectTrigger
-                  id="kendaraan"
-                  aria-invalid={Boolean(error)}
-                  aria-describedby={error ? "kendaraan-error" : undefined}
-                  className="w-full bg-background data-[size=default]:h-10"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent alignItemWithTrigger={false}>
-                  <SelectGroup>
-                    <SelectItem value={null} className="text-muted-foreground">
-                      Tidak dipilih (opsional)
-                    </SelectItem>
-                    <SelectSeparator />
-                    {vehicleOptions.map((vehicle) => (
-                      <SelectItem key={vehicle} value={vehicle}>
-                        {vehicle}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-              {vehicleOptions.length === 0 && (
-                <p className="text-xs text-muted-foreground">
-                  Tambahkan jenis kendaraan di{" "}
-                  <Link
-                    to="/internal/settings"
-                    onClick={onOpenSettings}
-                    className="font-semibold text-primary underline-offset-4 hover:underline"
-                  >
-                    Pengaturan
-                  </Link>{" "}
-                  jika ingin memilih kendaraan.
-                </p>
-              )}
+                onBlur={field.handleBlur}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "kendaraan-error" : undefined}
+                className="h-10 bg-background"
+              />
               {error && (
                 <p
                   id="kendaraan-error"
