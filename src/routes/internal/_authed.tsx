@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { InternalNavbar } from "@/components/internal/internal-navbar";
+import { useActivitySync } from "@/hooks/use-activity-store";
 import { getAdminUser } from "@/lib/auth-guard";
 
 /**
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/internal/_authed")({
 
 function InternalLayout() {
   const [logoutError, setLogoutError] = useState<string | null>(null);
+  useActivitySync();
 
   return (
     <div className="flex min-h-svh flex-col bg-background">

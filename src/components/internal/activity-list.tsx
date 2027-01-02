@@ -6,11 +6,17 @@ import { formatRupiah, formatWaktu } from "@/lib/format";
 
 interface ActivityListProps {
   rows: Activity[];
+  pendingIds?: ReadonlySet<number>;
   onEdit: (activity: Activity) => void;
   onDelete: (activity: Activity) => void;
 }
 
-export function ActivityList({ rows, onEdit, onDelete }: ActivityListProps) {
+export function ActivityList({
+  rows,
+  pendingIds,
+  onEdit,
+  onDelete,
+}: ActivityListProps) {
   return (
     <ul
       aria-label="Daftar aktivitas cuci hari ini"
@@ -37,16 +43,26 @@ export function ActivityList({ rows, onEdit, onDelete }: ActivityListProps) {
                 </span>
                 {row.vehicle ? ` · ${row.vehicle}` : ""}
               </p>
-              <Badge
-                variant="outline"
-                className={
-                  row.method === "qris"
-                    ? "shrink-0 border-primary/25 bg-primary/10 text-primary"
-                    : "shrink-0"
-                }
-              >
-                {metodeLabel(row.method)}
-              </Badge>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {pendingIds?.has(row.id) && (
+                  <Badge
+                    variant="outline"
+                    className="shrink-0 text-muted-foreground"
+                  >
+                    Menunggu
+                  </Badge>
+                )}
+                <Badge
+                  variant="outline"
+                  className={
+                    row.method === "qris"
+                      ? "shrink-0 border-primary/25 bg-primary/10 text-primary"
+                      : "shrink-0"
+                  }
+                >
+                  {metodeLabel(row.method)}
+                </Badge>
+              </div>
             </div>
           </div>
           <ActivityRowActions row={row} onEdit={onEdit} onDelete={onDelete} />

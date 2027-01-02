@@ -1,5 +1,4 @@
 import { useForm } from "@tanstack/react-form";
-import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
@@ -21,16 +20,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useActivitySettings } from "@/hooks/use-activity-settings";
+import { useUpdateActivity } from "@/hooks/use-activity-mutations";
+import { createLocalActivity, updateLocalActivity } from "@/lib/activity-store";
 import {
-  createActivity,
-  todayActivitiesQueryKey,
   type Activity,
   type ActivityInput,
   type ActivityMetode,
 } from "@/lib/fetch";
 import { firstFormError, shouldShowFieldError } from "@/lib/form";
 import { formatRupiah } from "@/lib/format";
-import { useUpdateActivity } from "@/hooks/use-activity-mutations";
 import { cn } from "cn";
 interface CalcFormValues {
   tanggal: string;
@@ -121,7 +119,6 @@ export function ActivityForm({
   onSaved,
   onOpenSettings,
 }: ActivityFormProps) {
-  const queryClient = useQueryClient();
   const updateMutation = useUpdateActivity();
   const { prices, workers, vehicles } = useActivitySettings();
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -237,17 +234,18 @@ export function ActivityForm({
       };
 
       if (activity) {
-        await updateMutation.mutateAsync({ id: activity.id, input });
+        if (activity.id < 0) {
+          updateLocalActivity(activity.id, input);
+        } else {
+          await updateMutation.mutateAsync({ id: activity.id, input });
+        }
         onSaved?.();
         return;
       }
 
-      const row = await createActivity(input);
+      const row = createLocalActivity(input);
 
       setCreated(row);
-      void queryClient.invalidateQueries({
-        queryKey: todayActivitiesQueryKey,
-      });
       // Keep the date and payment method for the next entry, like a ledger.
       form.reset({
         tanggal: value.tanggal,

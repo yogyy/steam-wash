@@ -30,6 +30,21 @@ export interface Activity {
   price: number;
   method: ActivityMetode;
   created_at: string;
+  client_id?: string | null;
+}
+
+export interface BulkActivityInput extends ActivityInput {
+  client_id: string;
+}
+
+export class ActivityRequestError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ActivityRequestError";
+    this.status = status;
+  }
 }
 
 export const fetchActivity = async (): Promise<Activity[]> => {
@@ -70,27 +85,34 @@ const throwActivityError = async (
   } | null;
 
   if (response.status === 401) {
-    throw new Error("Akses ditolak. Pastikan kamu sudah login sebagai admin.");
+    throw new ActivityRequestError(
+      "Akses ditolak. Pastikan kamu sudah login sebagai admin.",
+      401,
+    );
   }
 
-  throw new Error(body?.error ?? `${fallback} (${response.status}).`);
+  throw new ActivityRequestError(
+    body?.error ?? `${fallback} (${response.status}).`,
+    response.status,
+  );
 };
 
-export const createActivity = async (
-  input: ActivityInput,
-): Promise<Activity> => {
-  const response = await fetch(`${honoUrl}/api/activity`, {
+export const createActivitiesBulk = async (
+  rows: ReadonlyArray<BulkActivityInput>,
+): Promise<Activity[]> => {
+  const response = await fetch(`${honoUrl}/api/activity/bulk`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
-    body: JSON.stringify(input),
+    body: JSON.stringify({ rows }),
   });
 
   if (!response.ok) {
-    await throwActivityError(response, "Gagal menyimpan transaksi");
+    await throwActivityError(response, "Gagal menyinkronkan transaksi");
   }
 
-  return (await response.json()) as Activity;
+  const body = (await response.json()) as { data: Activity[] };
+  return body.data;
 };
 
 export type ActivityUpdateInput = Partial<ActivityInput>;
