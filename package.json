@@ -34,6 +34,7 @@
     "tailwindcss": "^4.1.11"
   },
   "devDependencies": {
+    "@tanstack/devtools-vite": "^0.8.8",
     "@tanstack/react-devtools": "^0.10.17",
     "@tanstack/react-query-devtools": "^5.109.0",
     "@tanstack/router-plugin": "^1.170.3",
